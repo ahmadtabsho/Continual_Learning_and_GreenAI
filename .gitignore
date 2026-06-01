@@ -1,33 +1,6 @@
-# Data
-/data
+# Ignore everything
+*
 
-# Python
-__pycache__/
-*.py[cod]
-*.so
-*.egg-info/
-.eggs/
-dist/
-build/
-*.egg
-
-# Virtual environment
-venv/
-venvv/
-.venv/
-env/
-
-# IDE
-.vscode/
-.idea/
-
-# Jupyter
-.ipynb_checkpoints/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Environment
-.env
-*.env
+# Except notebook files and .gitignore
+!*.ipynb
+!.gitignore
