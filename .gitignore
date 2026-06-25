@@ -1,6 +1,3 @@
-# Ignore everything
-*
-
-# Except notebook files and .gitignore
-!*.ipynb
-!.gitignore
+/data
+.DS_Store
+/scripts/__pycache__/
