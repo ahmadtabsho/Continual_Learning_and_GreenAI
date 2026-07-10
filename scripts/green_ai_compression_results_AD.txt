@@ -1,0 +1,112 @@
+Device: cpu  |  torch 2.11.0
+Checkpoints: PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/checkpoints  |  Outputs: PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/outputs
+Datasets found (7): ['Brain_AD', 'ChestXray', 'Chest_AD', 'Histopathology_AD', 'Liver_AD', 'Retina_OCT2017_AD', 'Retina_RESC_AD']
+
+Loading test loader: Brain_AD ...
+Dataset: Brain_AD
+  Train: 3715 samples  |  batches: 117  |  batch_size: 32
+  Test : 83 samples  |  batches: 3  |  batch_size: 32
+Loading test loader: ChestXray ...
+  SKIPPING 'ChestXray': No images found in /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/data/ChestXray/test (checked /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/data/ChestXray/test/good/img and /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/data/ChestXray/test/Ungood/img)
+Loading test loader: Chest_AD ...
+Dataset: Chest_AD
+  Train: 17194 samples  |  batches: 538  |  batch_size: 32
+  Test : 1490 samples  |  batches: 47  |  batch_size: 32
+Loading test loader: Histopathology_AD ...
+Dataset: Histopathology_AD
+  Train: 1997 samples  |  batches: 63  |  batch_size: 32
+  Test : 236 samples  |  batches: 8  |  batch_size: 32
+Loading test loader: Liver_AD ...
+Dataset: Liver_AD
+  Train: 1493 samples  |  batches: 47  |  batch_size: 32
+  Test : 166 samples  |  batches: 6  |  batch_size: 32
+Loading test loader: Retina_OCT2017_AD ...
+Dataset: Retina_OCT2017_AD
+  Train: 968 samples  |  batches: 31  |  batch_size: 32
+  Test : 40 samples  |  batches: 2  |  batch_size: 32
+Loading test loader: Retina_RESC_AD ...
+Dataset: Retina_RESC_AD
+  Train: 1805 samples  |  batches: 57  |  batch_size: 32
+  Test : 115 samples  |  batches: 4  |  batch_size: 32
+
+Using 6 task(s): ['Brain_AD', 'Chest_AD', 'Histopathology_AD', 'Liver_AD', 'Retina_OCT2017_AD', 'Retina_RESC_AD']
+
+
+────────────────────────────────────────────────────────────
+  METHOD: LwF  ←  LwF_T5.pth
+────────────────────────────────────────────────────────────
+  [✓] Checkpoint loaded ← /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/checkpoints/LwF_T5.pth
+  FP32          : AA=78.36%  size=44.81 MB  lat=453.0574 ms
+  FP16          : skipped (no CUDA)
+/Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/scripts/green_ai_compression.py:337: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  qmodel = torch.ao.quantization.quantize_dynamic(
+  INT8-dynamic  : ✗ FAILED (Didn't find engine for operation quantized::linear_prepack NoQEngine)
+  Prune-30%     : AA=77.71%  size=44.81 MB  lat=448.1955 ms
+  Prune-50%     : AA=78.13%  size=44.81 MB  lat=472.8384 ms
+  Prune-70%     : AA=79.14%  size=44.81 MB  lat=473.989 ms
+
+────────────────────────────────────────────────────────────
+  METHOD: iCaRL  ←  iCaRL_T5.pth
+────────────────────────────────────────────────────────────
+  [✓] Checkpoint loaded ← /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/checkpoints/iCaRL_T5.pth
+  FP32          : AA=79.37%  size=44.81 MB  lat=455.4767 ms
+  FP16          : skipped (no CUDA)
+/Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/scripts/green_ai_compression.py:337: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  qmodel = torch.ao.quantization.quantize_dynamic(
+  INT8-dynamic  : ✗ FAILED (Didn't find engine for operation quantized::linear_prepack NoQEngine)
+  Prune-30%     : AA=79.68%  size=44.81 MB  lat=455.1736 ms
+  Prune-50%     : AA=79.32%  size=44.81 MB  lat=457.1044 ms
+  Prune-70%     : AA=75.21%  size=44.81 MB  lat=458.0131 ms
+
+────────────────────────────────────────────────────────────
+  METHOD: DER++  ←  DER++_T5.pth
+────────────────────────────────────────────────────────────
+  [✓] Checkpoint loaded ← /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/checkpoints/DER++_T5.pth
+  FP32          : AA=71.84%  size=44.81 MB  lat=457.2935 ms
+  FP16          : skipped (no CUDA)
+/Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/scripts/green_ai_compression.py:337: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+For migrations of users: 
+1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+see https://github.com/pytorch/ao/issues/2259 for more details
+  qmodel = torch.ao.quantization.quantize_dynamic(
+  INT8-dynamic  : ✗ FAILED (Didn't find engine for operation quantized::linear_prepack NoQEngine)
+  Prune-30%     : AA=70.92%  size=44.81 MB  lat=456.0945 ms
+  Prune-50%     : AA=67.23%  size=44.81 MB  lat=456.6326 ms
+  Prune-70%     : AA=60.46%  size=44.81 MB  lat=459.3736 ms
+
+✔ Summary CSV → /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/outputs/green_compression_summary.csv
+✔ Results JSON → /Users/n2/Desktop/PROJECTS/ADVANCED PROGRAMMING FOR AI/Final project/APAI_Project/outputs/green_compression_results.json
+
+==================================================================================================================================================
+  GREEN AI COMPRESSION — CONTINUAL-LEARNING METHODS
+==================================================================================================================================================
+  Method           Variant        Size(MB)  Lat(ms)    Brain_AD    Chest_AD  Histopatho    Liver_AD  Retina_OCT  Retina_RES       AA      dAA
+  ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  LwF              FP32              44.81 453.0574       46.99       95.30       43.22       89.76       97.50       97.39    78.36    +0.00
+  LwF              Prune-30%         44.81 448.1955       46.99       95.30       43.64       87.95       95.00       97.39    77.71    -0.65
+  LwF              Prune-50%         44.81 472.8384       46.99       95.30       42.80       92.17       95.00       96.52    78.13    -0.23
+  LwF              Prune-70%         44.81 473.9890       46.99       95.30       47.03       89.76       97.50       98.26    79.14    +0.78
+  iCaRL            FP32              44.81 455.4767       84.34       95.30       56.36       56.63       97.50       86.09    79.37    +0.00
+  iCaRL            Prune-30%         44.81 455.1736       87.95       95.30       56.36       56.63       97.50       84.35    79.68    +0.31
+  iCaRL            Prune-50%         44.81 457.1044       87.95       95.30       56.78       56.63       97.50       81.74    79.32    -0.05
+  iCaRL            Prune-70%         44.81 458.0131       87.95       95.30       52.12       56.63       97.50       61.74    75.21    -4.16
+  DER++            FP32              44.81 457.2935       72.29       95.57       50.00       57.83       67.50       87.83    71.84    +0.00
+  DER++            Prune-30%         44.81 456.0945       69.88       95.50       50.00       54.82       67.50       87.83    70.92    -0.91
+  DER++            Prune-50%         44.81 456.6326       56.63       95.44       49.58       44.58       65.00       92.17    67.23    -4.60
+  DER++            Prune-70%         44.81 459.3736       53.01       95.30       49.58       43.98       60.00       60.87    60.46   -11.38
+==================================================================================================================================================
+  AA  = Average Accuracy across 6 tasks (datasets)
+  dAA = Δ from method's own FP32 baseline
+==================================================================================================================================================
