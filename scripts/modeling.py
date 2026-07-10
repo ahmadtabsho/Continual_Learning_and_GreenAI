@@ -17,6 +17,9 @@ At the end a summary table reports:
   - Per‑task accuracy after the final training stage
   - Average Accuracy (AA)
   - Backward Transfer (BWT)
+
+Model checkpoints are saved after every task and at the end of training,
+allowing models to be reused later without retraining.
 """
 
 import copy
@@ -46,10 +49,16 @@ EPOCHS_PER_TASK = 10 if FULL_TRAINING else 1
 BATCH_SIZE      = 32
 LR              = 1e-4
 WEIGHT_DECAY    = 1e-5
-NUM_WORKERS     = 0           
+NUM_WORKERS     = 0
 
 
-DATA_DIR = Path("../data")
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+# ---------------------------------------------------------------------------
+# Checkpoint directory — models are saved here for later reuse
+# ---------------------------------------------------------------------------
+CHECKPOINT_DIR = Path(__file__).resolve().parent.parent / "checkpoints"
+CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
 
 # to generate same results
 SEED = 42
@@ -141,7 +150,128 @@ def build_model() -> MultiHeadResNet:
     return MultiHeadResNet(pretrained=True).to(DEVICE)
 
 # ============================================================================
-# 2.  Shared Utilities
+# 2.  Checkpoint Utilities — save / load models for later reuse
+# ============================================================================
+
+def save_checkpoint(model: MultiHeadResNet,
+                    optimizer: optim.Optimizer | None,
+                    method_name: str,
+                    task_id: int,
+                    epoch: int | None = None,
+                    extra: dict | None = None) -> Path:
+    """
+    Save a full training checkpoint that can be used to resume training or
+    reload the model for inference.
+
+    Parameters
+    ----------
+    model : MultiHeadResNet
+        The model to save.
+    optimizer : torch.optim.Optimizer or None
+        Current optimizer state (pass None if saving for inference only).
+    method_name : str
+        e.g. "LwF", "iCaRL", "DER++".
+    task_id : int
+        Which task this checkpoint corresponds to.
+    epoch : int or None
+        If provided, the epoch number; if None, treated as "final" post‑task.
+    extra : dict or None
+        Additional metadata to store (e.g. exemplar counts, buffer size).
+
+    Returns
+    -------
+    Path — the file path where the checkpoint was written.
+    """
+    checkpoint = {
+        "model_state_dict": model.state_dict(),
+        "head_keys": list(model.heads.keys()),
+        "feature_dim": model.feature_dim,
+        "task_id": task_id,
+        "method": method_name,
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+    if optimizer is not None:
+        checkpoint["optimizer_state_dict"] = optimizer.state_dict()
+
+    if extra is not None:
+        checkpoint["extra"] = extra
+
+    # Build filename:  method_dataset_task_epoch.pth
+    suffix = f"_epoch{epoch}" if epoch is not None else ""
+    filename = f"{method_name}_T{task_id}{suffix}.pth"
+    filepath = CHECKPOINT_DIR / filename
+
+    torch.save(checkpoint, filepath)
+    print(f"  [✓] Checkpoint saved → {filepath}")
+    return filepath
+
+
+def load_checkpoint(method_name: str,
+                    task_id: int,
+                    epoch: int | None = None,
+                    device: torch.device | None = None) -> dict:
+    """
+    Load a saved checkpoint from disk.
+
+    Parameters
+    ----------
+    method_name : str
+    task_id : int
+    epoch : int or None
+    device : torch.device or None
+
+    Returns
+    -------
+    dict — the checkpoint contents (model_state_dict, head_keys, etc.)
+           or None if the file does not exist.
+    """
+    if device is None:
+        device = DEVICE
+    suffix = f"_epoch{epoch}" if epoch is not None else ""
+    filename = f"{method_name}_T{task_id}{suffix}.pth"
+    filepath = CHECKPOINT_DIR / filename
+
+    if not filepath.exists():
+        print(f"  [!] Checkpoint not found: {filepath}")
+        return None
+
+    checkpoint = torch.load(filepath, map_location=device, weights_only=False)
+    print(f"  [✓] Checkpoint loaded ← {filepath}")
+    return checkpoint
+
+
+def restore_model_from_checkpoint(checkpoint: dict,
+                                  device: torch.device | None = None) -> MultiHeadResNet:
+    """
+    Reconstruct a MultiHeadResNet from a checkpoint dictionary.
+
+    Parameters
+    ----------
+    checkpoint : dict
+        The dictionary returned by load_checkpoint().
+    device : torch.device or None
+
+    Returns
+    -------
+    MultiHeadResNet — the restored model in eval mode.
+    """
+    if device is None:
+        device = DEVICE
+
+    model = MultiHeadResNet(pretrained=False).to(device)
+
+    # Rebuild task heads before loading the state dict so the keys match
+    for key in checkpoint.get("head_keys", []):
+        model.add_task_head(int(key))
+
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.eval()
+    return model
+
+
+# ============================================================================
+# 3.  Shared Utilities
 # ============================================================================
 
 @torch.no_grad()
@@ -349,11 +479,11 @@ def build_summary_table(all_results: dict, task_names: list) -> str:
 
 
 # ============================================================================
-# 3.  Method Implementations
+# 4.  Method Implementations
 # ============================================================================
 
 # ---------------------------------------------------------------------------
-# 3a.  LwF — Learning without Forgetting
+# 4a.  LwF — Learning without Forgetting
 # ---------------------------------------------------------------------------
 
 def run_lwf(task_names: list,
@@ -372,6 +502,8 @@ def run_lwf(task_names: list,
          the student for deviating from the teacher on old‑task heads.
 
     No old data is stored — the teacher is purely a model snapshot.
+
+    Checkpoints are saved after every task so the model can be reused later.
 
     Returns
     -------
@@ -432,14 +564,27 @@ def run_lwf(task_names: list,
             results[task_id][j] = metrics
 
         elapsed = time.time() - t_start
+
+        # ── Save checkpoint after this task ─────────────────────────────
+        extra = {
+            "task_names": task_names[:task_id + 1],
+            "accuracy": results[task_id][task_id]["accuracy"],
+            "f1_macro": results[task_id][task_id]["f1_macro"],
+        }
+        save_checkpoint(model, optimizer, "LwF", task_id, extra=extra)
+
         print(f"  → elapsed: {elapsed:.0f}s | "
               f"T{task_id} acc={results[task_id][task_id]['accuracy']*100:.1f}%")
+
+    # ── Save final model ────────────────────────────────────────────────
+    save_checkpoint(model, None, "LwF", len(task_names) - 1,
+                    extra={"final": True, "task_names": task_names})
 
     return print_results_table("LwF (Learning without Forgetting)", results, task_names)
 
 
 # ---------------------------------------------------------------------------
-# 3b.  iCaRL — Incremental Classifier and Representation Learning
+# 4b.  iCaRL — Incremental Classifier and Representation Learning
 # ---------------------------------------------------------------------------
 
 @torch.no_grad()
@@ -521,8 +666,7 @@ def run_icarl(task_names: list,
       2. During subsequent tasks, replay exemplars with a distillation loss
          computed between the current (student) and frozen (teacher) model.
 
-    Excludes ChestXray if it has no proper binary structure — gracefully
-    skips datasets that fail to load.
+    Checkpoints are saved after every task so the model can be reused later.
 
     Returns
     -------
@@ -601,15 +745,29 @@ def run_icarl(task_names: list,
             results[task_id][j] = metrics
 
         elapsed = time.time() - t_start
+
+        # ── Save checkpoint after this task ─────────────────────────────
+        extra = {
+            "task_names": task_names[:task_id + 1],
+            "accuracy": results[task_id][task_id]["accuracy"],
+            "f1_macro": results[task_id][task_id]["f1_macro"],
+            "exemplar_count": len(exemplar_images),
+        }
+        save_checkpoint(model, optimizer, "iCaRL", task_id, extra=extra)
+
         print(f"  → elapsed: {elapsed:.0f}s | exemplar bank: {len(exemplar_images)} | "
               f"T{task_id} acc={results[task_id][task_id]['accuracy']*100:.1f}%")
+
+    # ── Save final model ────────────────────────────────────────────────
+    save_checkpoint(model, None, "iCaRL", len(task_names) - 1,
+                    extra={"final": True, "task_names": task_names})
 
     return print_results_table("iCaRL (Incremental Classifier & Representation Learning)",
                                results, task_names)
 
 
 # ---------------------------------------------------------------------------
-# 3c.  DER++ — Dark Experience Replay++
+# 4c.  DER++ — Dark Experience Replay++
 # ---------------------------------------------------------------------------
 
 class ReplayBuffer:
@@ -703,8 +861,10 @@ def run_derpp(task_names: list,
       1. Compute standard cross‑entropy loss on new data.
       2. Store the batch (images + labels + current logits) in the replay buffer.
       3. Sample from the buffer and add:
-           α · MSE(current_logits, stored_logits)   ← dark knowledge
-         + β · CE(current_logits, stored_labels)     ← hard label replay
+            α · MSE(current_logits, stored_logits)   ← dark knowledge
+          + β · CE(current_logits, stored_labels)     ← hard label replay
+
+    Checkpoints are saved after every task so the model can be reused later.
 
     Returns
     -------
@@ -762,14 +922,28 @@ def run_derpp(task_names: list,
             results[task_id][j] = metrics
 
         elapsed = time.time() - t_start
+
+        # ── Save checkpoint after this task ─────────────────────────────
+        extra = {
+            "task_names": task_names[:task_id + 1],
+            "accuracy": results[task_id][task_id]["accuracy"],
+            "f1_macro": results[task_id][task_id]["f1_macro"],
+            "buffer_size": len(buffer),
+        }
+        save_checkpoint(model, optimizer, "DER++", task_id, extra=extra)
+
         print(f"  → elapsed: {elapsed:.0f}s | "
               f"T{task_id} acc={results[task_id][task_id]['accuracy']*100:.1f}%")
+
+    # ── Save final model ────────────────────────────────────────────────
+    save_checkpoint(model, None, "DER++", len(task_names) - 1,
+                    extra={"final": True, "task_names": task_names})
 
     return print_results_table("DER++ (Dark Experience Replay++)", results, task_names)
 
 
 # ============================================================================
-# 4.  Main Orchestration
+# 5.  Main Orchestration
 # ============================================================================
 
 def main():
@@ -813,10 +987,11 @@ def main():
 
     print("\n" + "=" * 70)
     print(f"  CONTINUAL LEARNING — {n_tasks} DATASETS (BINARY ANOMALY DETECTION)")
-    print(f"  Tasks  : {task_names}")
-    print(f"  Device : {DEVICE}")
-    print(f"  Mode   : {'FULL TRAINING' if FULL_TRAINING else 'DRY‑RUN (1 epoch)'}")
-    print(f"  Epochs : {EPOCHS_PER_TASK}  |  Batch size : {BATCH_SIZE}  |  LR : {LR}")
+    print(f"  Tasks       : {task_names}")
+    print(f"  Device      : {DEVICE}")
+    print(f"  Mode        : {'FULL TRAINING' if FULL_TRAINING else 'DRY‑RUN (1 epoch)'}")
+    print(f"  Epochs      : {EPOCHS_PER_TASK}  |  Batch size : {BATCH_SIZE}  |  LR : {LR}")
+    print(f"  Checkpoints : {CHECKPOINT_DIR}")
     print("=" * 70)
 
     # ------------------------------------------------------------------
@@ -864,13 +1039,21 @@ def main():
         json.dump(json_safe, f, indent=2)
     print(f"\nResults saved to: {out_path}")
 
+    # ------------------------------------------------------------------
+    # Print checkpoint summary
+    # ------------------------------------------------------------------
+    checkpoint_files = sorted(CHECKPOINT_DIR.glob("*.pth"))
+    if checkpoint_files:
+        print(f"\nAll saved checkpoints ({len(checkpoint_files)} total):")
+        for cp in checkpoint_files:
+            print(f"  • {cp.name}")
+        print(f"\nTo reload a model for inference, use:")
+        print(f"    ckpt = load_checkpoint('<method>', <task_id>)")
+        print(f"    model = restore_model_from_checkpoint(ckpt)")
+
     return all_results
 
 
 
 if __name__ == "__main__":
     main()
-    
-import pandas as pd
-results = pd.read_json("../results_comparison.json")
-results
