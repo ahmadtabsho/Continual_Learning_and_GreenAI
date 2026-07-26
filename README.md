@@ -12,7 +12,7 @@
 **Advanced Programming for AI — AA 2025/2026 · University of Verona**
 Prof. Cigdem Beyan
 
-[Ahmad Tabsho](mailto:ahmad.tabsho@studenti.univr.it) (VR548991) · [Nooreen Amir Jan](mailto:nooreenamir.jan@studenti.univr.it) (VR545645)
+[Ahmad Tabsho](mailto:ahmad.tabsho@studenti.univr.it) · [Nooreen Amir Jan](mailto:nooreenamir.jan@studenti.univr.it)
 
 [**Paper**](APAI_paper.pdf) · [**Full Report**](report.md) · [**Green AI Report**](GreenAI/GreenAI_Report.md) · [**Method Notes**](docs/LwF_Proposed_Method.md)
 
