@@ -20,8 +20,6 @@ Prof. Cigdem Beyan
 
 ---
 
-## TL;DR
-
 Hospitals get new scanners and new diagnostic tasks over time, but privacy law usually forbids keeping the old patient images around. We benchmark **three continual-learning methods** — **LwF** (zero-storage distillation), **iCaRL** (exemplar replay), and **DER++** (dark experience replay) — on **two cross-modality medical streams**, under one identical Multi-Head ResNet-18 protocol. Then we add a **Green AI axis**: every trained checkpoint is compressed post-training (FP16, INT8, magnitude pruning) and re-evaluated for accuracy, size, latency, and CO₂eq.
 
 Two headline findings:
