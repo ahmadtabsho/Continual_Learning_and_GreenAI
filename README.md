@@ -7,14 +7,14 @@
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5.1+cu121-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Paper](https://img.shields.io/badge/Paper-CVPR%20format-b31b1b)](APAI_paper.pdf)
+[![Paper](https://img.shields.io/badge/Paper-CVPR%20format-b31b1b)](paper.pdf)
 
 **Advanced Programming for AI — AA 2025/2026 · University of Verona**
 Prof. Cigdem Beyan
 
 [Ahmad Tabsho](mailto:ahmad.tabsho@studenti.univr.it) · [Nooreen Amir Jan](mailto:nooreenamir.jan@studenti.univr.it)
 
-[**Paper**](APAI_paper.pdf) · [**Full Report**](report.md) · [**Green AI Report**](GreenAI/GreenAI_Report.md) · [**Method Notes**](docs/LwF_Proposed_Method.md)
+[**Paper**](paper.pdf) ·
 
 </div>
 
@@ -127,16 +127,6 @@ L_total = L_new(x_new)  +  λ · Σ_{j<t}  L_distill( f_j^student(x_new), f_j^te
 
 with `λ = 1.0`, `T = 2.0` by default. No old data is ever touched.
 
-> ### ⚠️ On "our method"
-> **LwF is not our invention** — it is Li & Hoiem, *ECCV 2016*. Where LwF is marked "proposed" it means *the method this work focuses on and adapts*, as opposed to the replay baselines. Our actual contributions are the **adaptation** and the **application**:
->
-> 1. **MSE-on-sigmoid distillation for multi-label heads.** Softmax-KL is undefined for 14 independent binary findings, so the CheXpert head distils with `MSE(σ(s/T), σ(t/T))` instead.
-> 2. **T² gradient scaling** on the KL term (from Hinton et al.'s KD), compensating for the gradient shrinkage temperature introduces.
-> 3. **End-to-end training** — we drop the original two-stage frozen-backbone warm-up and train everything with Adam from epoch 1.
-> 4. **Cross-modality medical benchmark.** Original LwF assumes new-task data approximates the old domain; here every task is a different modality, which makes the distillation signal noisier and explains LwF's larger BWT.
->
-> See [`docs/LwF_Proposed_Method.md`](docs/LwF_Proposed_Method.md) for the full original-vs-ours breakdown.
-
 ### Training setup
 
 | Hyperparameter | Value |
@@ -243,54 +233,13 @@ Every technique is applied **post-training, with zero retraining**, to all three
 
 > **Caveat:** INT8 latency is measured on CPU (where dynamic quantization actually executes), so it is *not* comparable to the GPU numbers. Read that row only as "no size benefit on a conv-net."
 
----
-
-## Repository Structure
-
-```
-APAI_Project/
-├── scripts/
-│   ├── 01_data_pipeline.ipynb        # Datasets, transforms, ContinualTaskLoader (Benchmark I)
-│   ├── data_download.py              # Downloads the 6 anomaly-detection datasets (gdown)
-│   ├── data_preprocess.py            # MedicalADDataset + transforms + loader factory (Benchmark II)
-│   └── modeling.py                   # Full CL pipeline for Benchmark II (LwF / iCaRL / DER++)
-│
-├── 02_model.ipynb                    # MultiHeadResNet, losses, checkpoint utilities
-├── Methods_Comparision.ipynb         # Benchmark I training — all 5 methods → all_results.json
-├── ablation.ipynb                    # LwF ablation over T, λ, backbone → ablation_results.png
-├── GreenAI_Compression_Experiment.ipynb  # FP16 / INT8 / pruning on trained checkpoints
-│
-├── GreenAI/
-│   ├── GreenAI_Techniques.ipynb      # Green AI techniques walkthrough
-│   ├── GreenAI_Report.md             # Companion write-up
-│   ├── compression_results.{json,csv}
-│   ├── compression_plot.png
-│   └── emissions.csv                 # CodeCarbon log
-│
-├── checkpoints/                      # lwf_final · lwf_best · icarl_final · derpp_final · ewc_final · finetuning_final
-├── datasets/                         # HAM10000 · CheXpert(small) · APTOS-2019 (not tracked)
-├── docs/
-│   └── LwF_Proposed_Method.{md,tex,pdf}   # Original LwF vs. our variant
-│
-├── all_results.json                  # Benchmark I — AA / BWT / accuracy matrix per method
-├── results_comparison_AD.json        # Benchmark II — AA / BWT / accuracy matrix per method
-├── cell_output_AD.txt                # Benchmark II training log (per-task, per-epoch)
-├── report.md · Project_Report.html    # Full methodology + results report
-├── APAI_paper.pdf                    # Final paper (CVPR format)
-└── author-kit-CVPR2026-v1-latex-/    # LaTeX sources (paper lives in overleaf_paper/paper.tex)
-```
-
-<sub>The root also contains `03_training copy.ipynb` and `04_ablation copy.ipynb`, which are older snapshots of `Methods_Comparision.ipynb` and `ablation.ipynb` respectively.</sub>
-
----
-
 ## Getting Started
 
 ### 1. Environment
 
 ```bash
-git clone https://github.com/ahmadtabsho/APAI_Project.git
-cd APAI_Project
+git clone https://github.com/ahmadtabsho/Continual_Learning_and_GreenAI.git
+cd Continual_Learning_and_GreenAI
 
 conda create -n ai-clean python=3.10 -y
 conda activate ai-clean
@@ -424,5 +373,3 @@ Course project for **Advanced Programming for AI (AA 2025/2026)**, University of
 Code is released under the [MIT License](LICENSE). **Datasets are not covered by this licence** — each is governed by its own terms, and none are redistributed here.
 
 > ⚕️ **Not for clinical use.** This is a research and coursework artifact. Nothing here has been validated for diagnostic or clinical decision-making.
-
-<div align="center"><sub>Both authors contributed equally. Ahmad Tabsho led the continual-learning direction and the classification benchmark; Nooreen Amir Jan led the Green AI perspective and the anomaly-detection benchmark.</sub></div>
